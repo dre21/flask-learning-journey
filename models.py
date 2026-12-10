@@ -1,0 +1,55 @@
+# models.py
+from datetime import datetime
+from app import db  # import the db instance from app.py
+
+class Product(db.Model):
+    __tablename__ = 'products'
+
+    # TODO: Add id column — Integer, primary key
+    id = db.Column(db.Integer, primary_key=True)
+
+    # TODO: Add name column — String(100), not nullable
+    name = db.Column(db.String(100), nullable=False)
+
+    # TODO: Add sku column  — String(50), not nullable, unique
+    sku = db.Column(db.String(50), nullable=False, unique=True)
+
+    # TODO: Add price column — Float, not nullable
+    price = db.Column(db.Float, nullable=False)
+
+    # TODO: Add in_stock column — Boolean, default True
+    in_stock = db.Column(db.Boolean, default=True)
+
+    # TODO: Add created_at column — DateTime, default datetime.utcnow
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        # TODO: Return a dict with all column values
+        return {
+                    "id": self.id,
+                    "name": self.name,
+                    "sku": self.sku,
+                    "price": self.price,
+                    "in_stock": self.in_stock,
+                    "created_at": self.created_at
+                }
+
+
+class User(db.Model):
+    __tablename__ = 'users'
+
+    # TODO: Define all 5 columns (id, username, email, password_hash, created_at)
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), nullable=False, unique=True)
+    email = db.Column(db.String(150), nullable=False, unique=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        # TODO: Return dict WITHOUT password_hash
+        return {
+            "id":self.id,
+            "username": self.username,
+            "email": self.email,
+            "created_at": self.created_at
+        }

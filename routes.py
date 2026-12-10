@@ -1,0 +1,89 @@
+# routes.py (or add to app.py)
+from flask import jsonify, request
+from werkzeug.security import generate_password_hash
+from app import app, db
+from models import Product, User
+from sqlalchemy.exc import IntegrityError
+
+@app.route('/')
+def home():
+    return jsonify({"status":"ok"}), 200
+
+
+# GET all products
+@app.route('/products', methods=['GET'])
+def get_products():
+    # TODO: Query all products, return as JSON list
+    products = Product.query.all()
+    return jsonify([product.to_dict() for product in products]), 200
+
+# POST — create a product
+@app.route('/products', methods=['POST'])
+def create_product():
+    data = request.get_json()
+    # TODO: Create a Product instance from 'data', add to session, commit, return 201
+    product = Product(
+        name = data.get('name'),
+        sku = data.get('sku'),
+        price = data.get('price'),
+        in_stock = data.get('in_stock'),
+    )
+    db.session.add(product)
+    db.session.commit()
+    return jsonify({
+        "message":"product is added",
+        "product": product.to_dict()
+        }), 201
+
+# GET one product by ID
+@app.route('/products/<int:product_id>', methods=['GET'])
+def get_product(product_id):
+    # TODO: Fetch product by ID; return 404 if not found
+    product = Product.query.get(product_id)
+    if product:
+        return jsonify(product.to_dict()), 200
+    else:
+        return jsonify({"error":"product not found"}), 404
+
+
+# PUT — update a product
+@app.route('/products/<int:product_id>', methods=['PUT'])
+def update_product(product_id):
+    data = request.get_json()
+    # TODO: Fetch product, update fields from data, commit, return updated product
+    product = Product.query.get(product_id)
+    if not product:
+         return jsonify({"error":"product not found"}), 404         
+
+    # update fields
+    if 'name' in data:
+        product.name = data['name']
+    if 'sku' in data:
+        product.sku = data['sku']
+    if 'price' in data:
+        product.price = data['price']
+    if 'in_stock' in data:
+        product.in_stock = data['in_stock']
+
+    db.session.commit()
+    return jsonify({
+            "message":"product is updated",
+            "product": product.to_dict()
+            }), 200
+    
+
+# DELETE — remove a product
+@app.route('/products/<int:product_id>', methods=['DELETE'])
+def delete_product(product_id):
+    # TODO: Fetch product, delete from session, commit, return confirmation
+    product = Product.query.get(product_id)
+    if not product:
+        return jsonify({"error":"product not found"}), 404  
+
+    db.session.delete(product)
+    db.session.commit()
+
+    return jsonify({
+        "message":"product is deleted",
+        "product": product.to_dict()
+        }), 200
