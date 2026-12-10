@@ -1,6 +1,8 @@
 from flask import Flask, jsonify
 from flask_sqlalchemy import SQLAlchemy
 # from sqlalchemy import text
+from flask_migrate import Migrate
+
 
 app = Flask(__name__)
 
@@ -14,9 +16,10 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 # TODO 3: Initialize SQLAlchemy with the app
 db = SQLAlchemy(app)
 
-from models import Product
-import routes
+# init migrate
+migrate = Migrate(app, db)    
 
-with app.app_context():
-    db.create_all()
+
+from models import Product, User
+import routes
 
