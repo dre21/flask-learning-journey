@@ -87,3 +87,48 @@ def delete_product(product_id):
         "message":"product is deleted",
         "product": product.to_dict()
         }), 200
+
+
+
+
+# POST /users/register
+@app.route('/users/register', methods=['POST'])
+def register_user():
+    data = request.get_json(silent=True) or {}
+
+    # Validate required fields
+    required = ['username', 'email', 'password_hash']
+    missing = [field for field in required if not data.get(field)]
+    if missing:
+        return jsonify({"error": "missing required fields", "fields": missing}), 400
+
+    # password hash is sent from client 
+    user = User(
+        username=data['username'],
+        email=data['email'],        
+        password_hash=data['password_hash']
+    )
+    db.session.add(user)
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # username or email already exists (unique constraints)
+        db.session.rollback()
+        return jsonify({"error": "username or email already exists"}), 409
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "could not register user"}), 500
+
+    return jsonify({
+        "message": "user is registered",
+        "user": user.to_dict()
+        }), 201
+
+# GET /users/<id>
+@app.route('/users/<int:user_id>', methods=['GET'])
+def get_user(user_id):
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({"error": "user not found"}), 404
+    return jsonify(user.to_dict()), 200
