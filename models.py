@@ -45,6 +45,12 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    # TODO: Add role column here
+    # - Type: String(50)
+    # - Required: nullable=False
+    # - Default for existing rows: server_default='user'
+    role = db.Column(db.String(50), nullable=False, server_default="user")
+
     def to_dict(self):
         # TODO: Return dict WITHOUT password_hash
         return {
