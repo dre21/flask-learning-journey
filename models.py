@@ -45,6 +45,7 @@ class Product(db.Model):
                     "sku": self.sku,
                     "price": self.price,
                     "in_stock": self.in_stock,
+                    "category": self.category.name if self.category else None,
                     "created_at": self.created_at
                 }
 

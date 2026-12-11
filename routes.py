@@ -2,7 +2,7 @@
 from flask import jsonify, request
 from werkzeug.security import generate_password_hash
 from app import app, db
-from models import Product, User
+from models import Product, User, Category
 from sqlalchemy.exc import IntegrityError
 
 @app.route('/')
@@ -132,3 +132,24 @@ def get_user(user_id):
     if not user:
         return jsonify({"error": "user not found"}), 404
     return jsonify(user.to_dict()), 200
+
+
+
+# TODO 1: GET /categories/<category_id>
+# Expected response:
+# { "id": 1, "name": "Electronics", "products": [{"id": 1, "name": "Wireless Mouse", "price": 29.99}, ...] }
+@app.route('/categories/<int:category_id>', methods=['GET'])
+def get_category(category_id):
+    category = Category.query.get_or_404(category_id)
+    # YOUR CODE HERE
+    return jsonify({
+        "id": category.id,
+        "name": category.name,
+        "products": [
+            {
+                "id": product.id,
+                "name": product.name,
+                "price": product.price
+            } for product in category.products
+        ]
+    }), 200
