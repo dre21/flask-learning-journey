@@ -2,6 +2,17 @@
 from datetime import datetime
 from app import db  # import the db instance from app.py
 
+
+# TODO 1: Define the Category model ABOVE the Product class
+# It needs: id (PK), name (String 100, not null), and db.relationship to Product
+class Category(db.Model):
+    __tablename__ = 'categories'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+ 
+    products = db.relationship('Product', backref='category', lazy=True)
+
+
 class Product(db.Model):
     __tablename__ = 'products'
 
@@ -22,6 +33,9 @@ class Product(db.Model):
 
     # TODO: Add created_at column — DateTime, default datetime.utcnow
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # TODO 2: Add category_id ForeignKey column here
+    category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)
 
     def to_dict(self):
         # TODO: Return a dict with all column values

@@ -20,6 +20,6 @@ db = SQLAlchemy(app)
 migrate = Migrate(app, db)    
 
 
-from models import Product, User
+from models import Product, User, Category
 import routes
 
