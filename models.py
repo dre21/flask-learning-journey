@@ -49,6 +49,19 @@ class Product(db.Model):
                     "created_at": self.created_at
                 }
 
+order_products = db.Table(
+    'order_products',        # table name in the database
+    db.Column('order_id', db.Integer, db.ForeignKey('orders.id'), primary_key=True),
+    db.Column('product_id', db.Integer, db.ForeignKey('products.id'), primary_key=True)
+)
+
+class Order(db.Model):
+    __tablename__ = 'orders'
+    id = db.Column(db.Integer, primary_key=True)
+    total = db.Column(db.Float, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+ 
+    products = db.relationship('Product', secondary=order_products, backref='orders')
 
 class User(db.Model):
     __tablename__ = 'users'
