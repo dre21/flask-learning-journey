@@ -60,6 +60,7 @@ class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     total = db.Column(db.Float, nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    user = db.relationship('User', back_populates='orders')
  
     products = db.relationship('Product', secondary=order_products, backref='orders')
 
@@ -68,7 +69,7 @@ class Order(db.Model):
         # TODO: return a dict with id, customer_name, total, status
         return {
             "id" : self.id,
-            "user_id": self.user_id,
+            "user_name": self.user.username,
             "total": self.total
         }
 
@@ -81,6 +82,8 @@ class User(db.Model):
     email = db.Column(db.String(150), nullable=False, unique=True)
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    orders = db.relationship('Order', back_populates='user')
 
     # TODO: Add role column here
     # - Type: String(50)
