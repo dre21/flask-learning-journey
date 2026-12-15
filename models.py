@@ -2,6 +2,7 @@
 from datetime import datetime
 #from app import db  # import the db instance from app.py
 from utils import db
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # TODO 1: Define the Category model ABOVE the Product class
 # It needs: id (PK), name (String 100, not null), and db.relationship to Product
@@ -99,3 +100,9 @@ class User(db.Model):
             "email": self.email,
             "created_at": self.created_at
         }
+
+    def set_password(self, raw_password):
+        self.password_hash = generate_password_hash(raw_password)
+
+    def check_password(self, raw_password):
+        return check_password_hash(self.password_hash, raw_password)

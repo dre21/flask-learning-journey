@@ -255,3 +255,27 @@ def get_order(id):
         return jsonify(order.to_dict()), 200
     else:
         return jsonify({"error":"product not found"}), 404
+
+
+
+
+@app.route('/auth/login', methods=['POST'])
+def login():
+    data = request.get_json()
+
+    # TODO 1: Read email and password — return 400 if either is missing
+    email    = data.get('email')    if data else None
+    password = data.get('password') if data else None
+    if not email or not password:
+        return jsonify({'status': 'error', 'message': 'Missing email or password'}), 400
+
+    # TODO 2: Query user by email
+    user = User.query.filter_by(email=email).first()
+
+    # TODO 3: Check credentials — same error for missing user AND wrong password
+    if user is None or not user.check_password(password):
+        return jsonify({'status': 'error', 'message': 'Invalid email or password'}), 401
+
+
+    # TODO 4: Return user data on success
+    return jsonify(user.to_dict()), 200
