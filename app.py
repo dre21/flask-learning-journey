@@ -1,7 +1,10 @@
 from flask import Flask, jsonify
-from flask_sqlalchemy import SQLAlchemy
+# from flask_sqlalchemy import SQLAlchemy
 # from sqlalchemy import text
 from flask_migrate import Migrate
+from utils import db
+from models import Product, User, Category, Order
+
 
 
 app = Flask(__name__)
@@ -14,12 +17,12 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql+psycopg2://username:password
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # TODO 3: Initialize SQLAlchemy with the app
-db = SQLAlchemy(app)
+# db = SQLAlchemy(app)
+db.init_app(app)
 
 # init migrate
 migrate = Migrate(app, db)    
 
 
-from models import Product, User, Category, Order
 import routes
 

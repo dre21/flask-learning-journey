@@ -1,7 +1,7 @@
 # models.py
 from datetime import datetime
-from app import db  # import the db instance from app.py
-
+#from app import db  # import the db instance from app.py
+from utils import db
 
 # TODO 1: Define the Category model ABOVE the Product class
 # It needs: id (PK), name (String 100, not null), and db.relationship to Product
@@ -62,6 +62,15 @@ class Order(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
  
     products = db.relationship('Product', secondary=order_products, backref='orders')
+
+
+    def to_dict(self):
+        # TODO: return a dict with id, customer_name, total, status
+        return {
+            "id" : self.id,
+            "user_id": self.user_id,
+            "total": self.total
+        }
 
 class User(db.Model):
     __tablename__ = 'users'

@@ -1,8 +1,9 @@
 # routes.py (or add to app.py)
 from flask import jsonify, request
 from werkzeug.security import generate_password_hash
-from app import app, db
-from models import Product, User, Category
+from app import app#, db
+from utils import db
+from models import Product, User, Category, Order
 from sqlalchemy.exc import IntegrityError
 
 @app.route('/')
@@ -153,3 +154,19 @@ def get_category(category_id):
             } for product in category.products
         ]
     }), 200
+
+
+@app.route('/orders', methods=['GET'])
+def get_orders():
+    # TODO: query all orders and return as JSON array with 200
+    orders = Order.query.all()
+    return jsonify([o.to_dict() for o in orders]), 200
+
+@app.route('/orders/<int:id>', methods=['GET'])
+def get_order(id):
+    # TODO: query one order, return 404 if not found, 200 if found
+    order = Order.query.get(id)
+    if order:
+        return jsonify(order.to_dict()), 200
+    else:
+        return jsonify({"error":"product not found"}), 404
