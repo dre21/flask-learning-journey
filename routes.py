@@ -21,20 +21,57 @@ def get_products():
 # POST — create a product
 @app.route('/products', methods=['POST'])
 def create_product():
+
     data = request.get_json()
-    # TODO: Create a Product instance from 'data', add to session, commit, return 201
+
+    # TODO 1: Guard — return 400 if body is missing or name/price absent
+    if not data:
+        return jsonify({"error": "Data is missing"}), 400
+
+    if not data.get('name') or not data.get('sku') or data.get('price') is None:
+        return jsonify({"error": "Missing required fields: name, sku, or price"}), 400
+    
+    # TODO 2: Read fields
+    name  = data.get('name')
+    sku = data.get('sku')
+    price = data.get('price')
+
+    category_id = data.get('category_id')
+    if category_id is not None:
+        category = Category.query.get(category_id)
+        if category is None:
+            return jsonify({"status": "error", "message": "Category not found"}), 404
+
+    # TODO 3: Create Product, add to session, commit
     product = Product(
-        name = data.get('name'),
-        sku = data.get('sku'),
-        price = data.get('price'),
-        in_stock = data.get('in_stock'),
+        name=name,
+        sku=sku,
+        price=price,
+        category_id=category_id
     )
-    db.session.add(product)
-    db.session.commit()
+    try:
+        db.session.add(product)
+        db.session.commit()
+    except IntegrityError as ie:
+        db.session.rollback()  
+        print(f"error saving product to db\n{ie}")
+        if isinstance(ie.orig, UniqueViolation):
+            return jsonify({"status": "error", "message": "Duplicate entry"}), 500
+        else:    
+            return jsonify({"status": "error", "message": "Integrity error"}), 500
+    except Exception as e:
+        db.session.rollback()
+        print(f"error saving product to db\n{e}")
+        return jsonify({"status": "error", "message": "Error creating product"}), 500
+
+
+    # TODO 4: Return 201 Created
+    # return jsonify(product.to_dict()), 201
     return jsonify({
-        "message":"product is added",
-        "product": product.to_dict()
-        }), 201
+        "status": "ok",
+        "message": "Product created successfully",
+        "info": product.to_dict(),
+    }), 201
 
 # GET one product by ID
 @app.route('/products/<int:product_id>', methods=['GET'])
