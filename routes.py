@@ -5,6 +5,7 @@ from app import app#, db
 from utils import db
 from models import Product, User, Category, Order
 from sqlalchemy.exc import IntegrityError
+from psycopg2.errors import UniqueViolation
 
 @app.route('/')
 def home():
@@ -87,27 +88,74 @@ def get_product(product_id):
 # PUT — update a product
 @app.route('/products/<int:product_id>', methods=['PUT'])
 def update_product(product_id):
-    data = request.get_json()
-    # TODO: Fetch product, update fields from data, commit, return updated product
+
+    # TODO 1: Fetch product — return 404 if not found
     product = Product.query.get(product_id)
-    if not product:
-         return jsonify({"error":"product not found"}), 404         
+    if product is None:
+      return jsonify({"status": "error", "message": f"Product {product_id} not found"}), 404
+    old_product_data = product.to_dict()
 
-    # update fields
-    if 'name' in data:
+    # TODO 2: Parse request body — return 400 if None
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"status": "error", "message": "Request body must be JSON"}), 400
+
+    # TODO 3: Partial update — only update fields present in the body
+    if data.get('name') is not None:
         product.name = data['name']
-    if 'sku' in data:
+    if data.get('sku') is not None:
         product.sku = data['sku']
-    if 'price' in data:
+    if data.get('price') is not None:
         product.price = data['price']
-    if 'in_stock' in data:
-        product.in_stock = data['in_stock']
+    if data.get('in_stock') is not None:
+        product.in_stock = data['in_stock']    
 
-    db.session.commit()
+    if data.get('category_id') is not None:
+        category_id = data['category_id'] 
+        category = Category.query.get(category_id)
+        if category is None:
+            return jsonify({"status": "error", "message": "Category not found"}), 404
+        product.category_id = category_id
+    
+
+    # TODO 4: Commit and return updated product with 200
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error updating product: {e}")
+        return jsonify({"status": "error", "message": "Error updating product"}), 500
+
     return jsonify({
-            "message":"product is updated",
-            "product": product.to_dict()
-            }), 200
+        "status": "ok",
+        "message": "Product update successfully",
+        "info": {
+            "Old": old_product_data,
+            "New": product.to_dict()
+        },
+    }), 200
+
+
+    # # TODO: Fetch product, update fields from data, commit, return updated product
+    # product = Product.query.get(product_id)
+    # if not product:
+    #      return jsonify({"error":"product not found"}), 404         
+
+    # # update fields
+    # if 'name' in data:
+    #     product.name = data['name']
+    # if 'sku' in data:
+    #     product.sku = data['sku']
+    # if 'price' in data:
+    #     product.price = data['price']
+    # if 'in_stock' in data:
+    #     product.in_stock = data['in_stock']
+
+    # db.session.commit()
+    # return jsonify({
+    #         "message":"product is updated",
+    #         "product": product.to_dict()
+    #         }), 200
     
 
 # DELETE — remove a product
