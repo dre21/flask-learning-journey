@@ -6,6 +6,7 @@ from utils import db
 from models import Product, User, Category, Order
 from sqlalchemy.exc import IntegrityError
 from psycopg2.errors import UniqueViolation
+import re
 
 @app.route('/')
 def home():
@@ -29,14 +30,37 @@ def create_product():
     if not data:
         return jsonify({"error": "Data is missing"}), 400
 
-    if not data.get('name') or not data.get('sku') or data.get('price') is None:
-        return jsonify({"error": "Missing required fields: name, sku, or price"}), 400
+    required = ['name', 'sku', 'price']
+    missing = [f for f in required if data.get(f) in (None, '')]
+    if missing:
+        return jsonify({"status":"error", "message": f"Missing required fields {missing}"}), 400
     
     # TODO 2: Read fields
     name  = data.get('name')
+    # TODO: return 400 if name is empty or whitespace only
+    if not isinstance(name, str) or not name.strip():
+        return jsonify({"status":"error", "message":"name cannot be empty"}), 400
+
     sku = data.get('sku')
+    # SKU format: one capital letter followed by three digits, e.g. A123
+    if not isinstance(sku, str) or not re.fullmatch(r'[A-Z][0-9]{3}', sku):
+        return jsonify({"status": "error", "message": "sku must be 1 capital letter (A-Z) followed by 3 digits (e.g. A123)"}), 422
+
     price = data.get('price')
+    # TODO: return 400 if price is not a number
+    if not isinstance(price, (int, float)) or isinstance(price, bool):
+        return jsonify({"status": "error", "message": "price must be a number"}), 400
+    # TODO: return 422 if price is negative
+    if price < 0:
+        return jsonify({"status": "error", "message": "price must be 0 or greater"}), 422
+
     stock = data.get('stock', 0)
+    # TODO: if stock was provided, check it is a non-negative integer
+    if 'stock' in data:
+        if not isinstance(stock, int) or isinstance(stock, bool):
+            return jsonify({"status": "error", "message": "stock must be an integer"}), 400
+        if stock < 0:
+            return jsonify({"status": "error", "message": "stock must be 0 or greater"}), 422
     
     category_id = data.get('category_id')
     if category_id is not None:
