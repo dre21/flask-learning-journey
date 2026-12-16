@@ -6,7 +6,7 @@ from utils import db
 from models import Product, User, Category, Order
 from sqlalchemy.exc import IntegrityError
 from psycopg2.errors import UniqueViolation
-import re
+from validation import validate_product_data
 
 @app.route('/')
 def home():
@@ -30,37 +30,9 @@ def create_product():
     if not data:
         return jsonify({"error": "Data is missing"}), 400
 
-    required = ['name', 'sku', 'price']
-    missing = [f for f in required if data.get(f) in (None, '')]
-    if missing:
-        return jsonify({"status":"error", "message": f"Missing required fields {missing}"}), 400
-    
-    # TODO 2: Read fields
-    name  = data.get('name')
-    # TODO: return 400 if name is empty or whitespace only
-    if not isinstance(name, str) or not name.strip():
-        return jsonify({"status":"error", "message":"name cannot be empty"}), 400
-
-    sku = data.get('sku')
-    # SKU format: one capital letter followed by three digits, e.g. A123
-    if not isinstance(sku, str) or not re.fullmatch(r'[A-Z][0-9]{3}', sku):
-        return jsonify({"status": "error", "message": "sku must be 1 capital letter (A-Z) followed by 3 digits (e.g. A123)"}), 422
-
-    price = data.get('price')
-    # TODO: return 400 if price is not a number
-    if not isinstance(price, (int, float)) or isinstance(price, bool):
-        return jsonify({"status": "error", "message": "price must be a number"}), 400
-    # TODO: return 422 if price is negative
-    if price < 0:
-        return jsonify({"status": "error", "message": "price must be 0 or greater"}), 422
-
-    stock = data.get('stock', 0)
-    # TODO: if stock was provided, check it is a non-negative integer
-    if 'stock' in data:
-        if not isinstance(stock, int) or isinstance(stock, bool):
-            return jsonify({"status": "error", "message": "stock must be an integer"}), 400
-        if stock < 0:
-            return jsonify({"status": "error", "message": "stock must be 0 or greater"}), 422
+    error, code = validate_product_data(data, True)
+    if error:
+        return jsonify({"status":"error", "message": error}), code
     
     category_id = data.get('category_id')
     if category_id is not None:
@@ -70,11 +42,10 @@ def create_product():
 
     # TODO 3: Create Product, add to session, commit
     product = Product(
-        name=name,
-        sku=sku,
-        price=price,
-        stock=stock,
-        in_stock=stock > 0,
+        name=data.get('name'),
+        sku=data.get('sku'),
+        price=data.get('price'),
+        stock=data.get('stock',0),
         category_id=category_id
     )
     try:
@@ -126,6 +97,11 @@ def update_product(product_id):
     data = request.get_json(silent=True)
     if not data:
         return jsonify({"status": "error", "message": "Request body must be JSON"}), 400
+
+    # validate product data
+    error, code = validate_product_data(data, False)
+    if error:
+        return jsonify({"status":"error", "message": error}), code
 
     # TODO 3: Partial update — only update fields present in the body
     if data.get('name') is not None:
