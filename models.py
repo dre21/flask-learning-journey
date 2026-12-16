@@ -32,6 +32,9 @@ class Product(db.Model):
     # TODO: Add in_stock column — Boolean, default True
     in_stock = db.Column(db.Boolean, default=True)
 
+    # New stock column as in LH week 7
+    stock = db.Column(db.Integer, nullable=False, server_default="0")
+
     # TODO: Add created_at column — DateTime, default datetime.utcnow
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -46,6 +49,7 @@ class Product(db.Model):
                     "sku": self.sku,
                     "price": self.price,
                     "in_stock": self.in_stock,
+                    "stock": self.stock,
                     "category": self.category.name if self.category else None,
                     "created_at": self.created_at
                 }

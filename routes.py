@@ -36,7 +36,8 @@ def create_product():
     name  = data.get('name')
     sku = data.get('sku')
     price = data.get('price')
-
+    stock = data.get('stock', 0)
+    
     category_id = data.get('category_id')
     if category_id is not None:
         category = Category.query.get(category_id)
@@ -48,6 +49,8 @@ def create_product():
         name=name,
         sku=sku,
         price=price,
+        stock=stock,
+        in_stock=stock > 0,
         category_id=category_id
     )
     try:
@@ -107,9 +110,9 @@ def update_product(product_id):
         product.sku = data['sku']
     if data.get('price') is not None:
         product.price = data['price']
-    if data.get('in_stock') is not None:
-        product.in_stock = data['in_stock']    
-
+    if data.get('stock') is not None:
+        product.stock = data['stock']
+    
     if data.get('category_id') is not None:
         category_id = data['category_id'] 
         category = Category.query.get(category_id)
