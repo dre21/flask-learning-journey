@@ -4,7 +4,7 @@ from werkzeug.security import generate_password_hash
 from app import app#, db
 from utils import db
 from models import Product, User, Category, Order
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from psycopg2.errors import UniqueViolation
 from validation import validate_product_data
 
@@ -54,10 +54,14 @@ def create_product():
     except IntegrityError as ie:
         db.session.rollback()  
         print(f"error saving product to db\n{ie}")
-        if isinstance(ie.orig, UniqueViolation):
-            return jsonify({"status": "error", "message": "Duplicate entry"}), 500
-        else:    
-            return jsonify({"status": "error", "message": "Integrity error"}), 500
+        # if (ie.orig, UniqueViolation):
+        #     return jsonify({"status": "error", "message": "Duplicate entry"}), 500
+        # else:    
+        return jsonify({"status": "error", "message": "Integrity error"}), 500
+    except SQLAlchemyError as se:
+        db.session.rollback()
+        print(f"error saving product to db\n{se}") 
+        return jsonify({"status": "error", "message": "SQLAlchemyError error"}), 500
     except Exception as e:
         db.session.rollback()
         print(f"error saving product to db\n{e}")
@@ -124,6 +128,14 @@ def update_product(product_id):
     # TODO 4: Commit and return updated product with 200
     try:
         db.session.commit()
+    except IntegrityError as ie:
+        db.session.rollback()  
+        print(f"error saving product to db\n{ie}")       
+        return jsonify({"status": "error", "message": "Integrity error"}), 500
+    except SQLAlchemyError as se:
+        db.session.rollback()
+        print(f"error saving product to db\n{se}") 
+        return jsonify({"status": "error", "message": "SQLAlchemyError error"}), 500
     except Exception as e:
         db.session.rollback()
         print(f"Error updating product: {e}")
@@ -229,8 +241,10 @@ def get_user(user_id):
 # { "id": 1, "name": "Electronics", "products": [{"id": 1, "name": "Wireless Mouse", "price": 29.99}, ...] }
 @app.route('/categories/<int:category_id>', methods=['GET'])
 def get_category(category_id):
-    category = Category.query.get_or_404(category_id)
-    # YOUR CODE HERE
+    category = db.session.get(Category, category_id)
+    if not category:
+        return jsonify({"error": "Category not found"}), 404
+
     return jsonify({
         "id": category.id,
         "name": category.name,
@@ -282,3 +296,135 @@ def login():
 
     # TODO 4: Return user data on success
     return jsonify(user.to_dict()), 200
+
+
+# TODO: Implement DELETE /users/<id> here
+# Requirements:
+# - Return 404 if the order does not exist
+# - Wrap db.session.delete() and db.session.commit() in try/except
+# - Catch IntegrityError → rollback → return 409 with error message
+# - Catch SQLAlchemyError → rollback → return 500 with generic message
+# - Catch Exception → rollback → return 500 as final safety net
+# - On success, return 200 with {"message": "Order <id> deleted successfully"}
+@app.route('/users/<int:user_id>', methods=['DELETE'])
+def delete_user(user_id):
+    # - Return 404 if the user does not exist
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({'status': 'error', 'message': 'user not found'}), 404
+
+    # - If count > 0 → return 400 {"error": "Cannot delete — <count> order(s) are still linked to this user."}
+    # linked = Order.query.filter_by(product_id=id).count()
+    count = Order.query.filter_by(user_id=user_id).count()
+    if count > 0:
+        return jsonify({"error": f"Cannot delete — {count} order(s) are still linked to this user."}), 400
+
+    try:
+        db.session.delete(user)
+        db.session.commit()
+    # except IntegrityError as ie:
+    #     db.session.rollback()
+    #     print(ie) 
+    #     return jsonify({'status': 'error', 'message': 'user is still referenced, integrity error'}), 409
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({'status': 'error', 'message': 'cannot delete, SQLAlchemyError'}), 500
+    except Exception:
+        db.session.rollback()
+        return jsonify({'status': 'error', 'message': 'cannot delete, Server Error'}), 500
+
+    return jsonify({'status': 'ok', 'message': f'user {user_id} deleted successfully'}), 200
+
+
+def category_to_dict(category):
+    return {"id": category.id, "name": category.name}
+
+
+# GET /categories
+@app.route('/categories', methods=['GET'])
+def get_categories():
+    categories = Category.query.all()
+    return jsonify([category_to_dict(c) for c in categories]), 200
+
+
+# POST /categories
+@app.route('/categories', methods=['POST'])
+def create_category():
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"error": "Data is missing"}), 400
+
+    name = data.get('name')
+    if not isinstance(name, str) or not name.strip():
+        return jsonify({"error": "name is required and cannot be empty"}), 400
+
+    category = Category(name=name.strip())
+    try:
+        db.session.add(category)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Category name already exists"}), 409
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error"}), 500
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Server error"}), 500
+
+    return jsonify(category_to_dict(category)), 201
+
+
+# PUT /categories/<id>
+@app.route('/categories/<int:category_id>', methods=['PUT'])
+def update_category(category_id):
+    category = db.session.get(Category, category_id)
+    if not category:
+        return jsonify({"error": "Category not found"}), 404
+
+    data = request.get_json(silent=True)
+    if not data:
+        return jsonify({"error": "Data is missing"}), 400
+
+    if 'name' in data:
+        name = data['name']
+        if not isinstance(name, str) or not name.strip():
+            return jsonify({"error": "name cannot be empty"}), 400
+        category.name = name.strip()
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Category name already exists"}), 409
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error"}), 500
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Server error"}), 500
+
+    return jsonify(category_to_dict(category)), 200
+
+
+# DELETE /categories/<id>
+@app.route('/categories/<int:category_id>', methods=['DELETE'])
+def delete_category(category_id):
+    category = db.session.get(Category, category_id)
+    if not category:
+        return jsonify({"error": "Category not found"}), 404
+
+    try:
+        db.session.delete(category)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Cannot delete — category is still referenced"}), 409
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Database error"}), 500
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Server error"}), 500
+
+    return jsonify({"message": f"Category {category_id} deleted successfully"}), 200
