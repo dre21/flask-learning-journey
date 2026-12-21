@@ -417,8 +417,9 @@ def delete_category(category_id):
     try:
         db.session.delete(category)
         db.session.commit()
-    except IntegrityError:
+    except IntegrityError as ie:
         db.session.rollback()
+        print(ie)
         return jsonify({"error": "Cannot delete — category is still referenced"}), 409
     except SQLAlchemyError:
         db.session.rollback()
