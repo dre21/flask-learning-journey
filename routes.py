@@ -6,6 +6,7 @@ from utils import db
 from models import Product, User, Category, Order
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from psycopg2.errors import UniqueViolation
+from flask_jwt_extended import create_access_token, jwt_required
 from validation import validate_product_data
 
 @app.route('/')
@@ -22,6 +23,7 @@ def get_products():
 
 # POST — create a product
 @app.route('/products', methods=['POST'])
+@jwt_required()
 def create_product():
 
     data = request.get_json()
@@ -198,16 +200,16 @@ def register_user():
     data = request.get_json(silent=True) or {}
 
     # Validate required fields
-    required = ['username', 'email', 'password_hash']
+    required = ['username', 'email', 'password']
     missing = [field for field in required if not data.get(field)]
     if missing:
         return jsonify({"error": "missing required fields", "fields": missing}), 400
 
-    # password hash is sent from client 
+    # client sends the plain password; hash it server-side
     user = User(
         username=data['username'],
-        email=data['email'],        
-        password_hash=data['password_hash']
+        email=data['email'],
+        password_hash=generate_password_hash(data['password'])
     )
     db.session.add(user)
 
@@ -295,7 +297,9 @@ def login():
 
 
     # TODO 4: Return user data on success
-    return jsonify(user.to_dict()), 200
+    access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    return jsonify({"user": user.to_dict(), "access_token": access_token}), 200
+
 
 
 # TODO: Implement DELETE /users/<id> here
